@@ -1,0 +1,433 @@
+{
+ "source": {
+  "repository": "https://github.com/dogecoinfoundation/libdogecoin (github.com/dogecoin/libdogecoin redirects there)",
+  "commit": "bf3f9df41263a67bf54e6ca6329fa74432c05067",
+  "version": "libdogecoin 0.1.5-pre",
+  "build": "./autogen.sh && ./configure --disable-net --disable-logdb --enable-tools && make; its own ./tests binary passed (91 PASSED lines, 0 failures)",
+  "oracle": "test/vectors/libdogecoin/oracle.c, linked against .libs/libdogecoin.a; inputs and the driver: gen_libdogecoin.py, ours.mjs",
+  "note": "All keys, seeds, entropy and transactions are throwaway values derived from fixed labels with SHA-256 (or are the public BIP32 test seeds). Never use them for real funds."
+ },
+ "_note": "bip39 section copied from core/test/vectors/libdogecoin/libdogecoin-vectors.json",
+ "bip39": [
+  {
+   "entropy": "00000000000000000000000000000000",
+   "bits": 128,
+   "mnemonic": "abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon abandon about",
+   "seeds": {
+    "": "5eb00bbddcf069084889a8ab9155568165f5c453ccb85e70811aaed6f6da5fc19a5ac40b389cd370d086206dec8aa6c43daea6690f20ad3d8d48b2d2ce9e38e4",
+    "TREZOR": "c55257c360c07c72029aebc1b53c05ed0362ada38ead3e3e9efa3708e53495531f09a6987599d18264c1e1c92f2cf141630c7a3c4ab7c81b2f001698e7463b04",
+    "such-pass-wow": "98fde5fd63d314f4272ae9733b0f72628ab2789385ac6caa4829409580d4e0462d0ec8b3d0314a3adc23fab2a42603756d03ec2160142df6db23dab218fba59a"
+   },
+   "addresses": [
+    {
+     "account": 0,
+     "change": 0,
+     "index": 0,
+     "testnet": false,
+     "passphrase": "",
+     "address": "DBus3bamQjgJULBJtYXpEzDWQRwF5iwxgC"
+    },
+    {
+     "account": 0,
+     "change": 1,
+     "index": 0,
+     "testnet": false,
+     "passphrase": "",
+     "address": "D7ReBLrRv12mi9pYh5HtfFLTt1PSoeAa7e"
+    },
+    {
+     "account": 1,
+     "change": 0,
+     "index": 5,
+     "testnet": false,
+     "passphrase": "",
+     "address": "DMziDK1wQ1qC8CeuADaw3TVPF6nnUxrNj3"
+    },
+    {
+     "account": 0,
+     "change": 0,
+     "index": 0,
+     "testnet": true,
+     "passphrase": "",
+     "address": "nZVmfmUtKPmskB9Ds4P9GUJy9eYFqPKHqH"
+    },
+    {
+     "account": 2,
+     "change": 1,
+     "index": 3,
+     "testnet": true,
+     "passphrase": "",
+     "address": "negD6BHRjGhQ1GpNeeZpKgSA4VV6STfVaR"
+    },
+    {
+     "account": 0,
+     "change": 0,
+     "index": 1,
+     "testnet": false,
+     "passphrase": "such-pass-wow",
+     "address": "DEzbM41JW3qZ7YJKFnE1eeDUaLKH3zSC2x"
+    }
+   ]
+  },
+  {
+   "entropy": "ffffffffffffffffffffffffffffffff",
+   "bits": 128,
+   "mnemonic": "zoo zoo zoo zoo zoo zoo zoo zoo zoo zoo zoo wrong",
+   "seeds": {
+    "": "b6a6d8921942dd9806607ebc2750416b289adea669198769f2e15ed926c3aa92bf88ece232317b4ea463e84b0fcd3b53577812ee449ccc448eb45e6f544e25b6",
+    "TREZOR": "ac27495480225222079d7be181583751e86f571027b0497b5b5d11218e0a8a13332572917f0f8e5a589620c6f15b11c61dee327651a14c34e18231052e48c069",
+    "such-pass-wow": "eb12fb20d8bce7cb22d2362b6054dd7b43daae32adada3f27d579f5f1abb3ae13294aa58aec2892cbb62530591a4612b6f2afe7ca2ec31c1b38725e6d1943d30"
+   },
+   "addresses": [
+    {
+     "account": 0,
+     "change": 0,
+     "index": 0,
+     "testnet": false,
+     "passphrase": "",
+     "address": "DTMaJd8wqye1fymnjxZ5Cc5QkN1w4pMgXT"
+    },
+    {
+     "account": 0,
+     "change": 1,
+     "index": 0,
+     "testnet": false,
+     "passphrase": "",
+     "address": "DTaowPy6AA2EScXWa76aWwb75sdFodmaNw"
+    },
+    {
+     "account": 1,
+     "change": 0,
+     "index": 5,
+     "testnet": false,
+     "passphrase": "",
+     "address": "DGYy26995HTTAZVQuAqYWE8ApDETPtkTuH"
+    },
+    {
+     "account": 0,
+     "change": 0,
+     "index": 0,
+     "testnet": true,
+     "passphrase": "",
+     "address": "nsCATJ1BUe5qpV9aLJU2iQMJBdfyNeVyKL"
+    },
+    {
+     "account": 2,
+     "change": 1,
+     "index": 3,
+     "testnet": true,
+     "passphrase": "",
+     "address": "nbUgD75RdK7yS5wz4biv5BzKUaZR1gB2Gh"
+    },
+    {
+     "account": 0,
+     "change": 0,
+     "index": 1,
+     "testnet": false,
+     "passphrase": "such-pass-wow",
+     "address": "DCtDSnywj9G4aTuHEozsmLu32Dn6oq8BQR"
+    }
+   ]
+  },
+  {
+   "entropy": "fa838884899558537e5841b0376d43f0bbd4cc60",
+   "bits": 160,
+   "mnemonic": "whisper brisk cancel basket few claim west amused rabbit rocket extend thumb run great lonely",
+   "seeds": {
+    "": "94c9a1d908d70d0c66aed231091a5f684c3dde56ce19f4cd61b0edaf7cbec4b048678d947634fe32d8320cdc7ca79323585b45cb196298cbe4d18d23deef6e7d",
+    "TREZOR": "566e09b148eb1fda988f75ae14b5aa6f8dab91c6a56d936247687ce64b5f8aecef49121a7b9570cb13b5bff36f6e7c35bf90a509c1e08b22d367c3190456946e",
+    "such-pass-wow": "606dfc42fa5e14b0d671f3a46494016836c9af350fa94edcf8ef4e84d594ac98124310abbb55fdd1015395d38a23203d2923aafea025710092932e3dad6201ed"
+   },
+   "addresses": [
+    {
+     "account": 0,
+     "change": 0,
+     "index": 0,
+     "testnet": false,
+     "passphrase": "",
+     "address": "DJNYA6Go3MyywLsHczT77MUXy6oczzsqxW"
+    },
+    {
+     "account": 0,
+     "change": 1,
+     "index": 0,
+     "testnet": false,
+     "passphrase": "",
+     "address": "DDLBH6FUYqpt7mSDvjWKLxf6dpA2xGcUTm"
+    },
+    {
+     "account": 1,
+     "change": 0,
+     "index": 5,
+     "testnet": false,
+     "passphrase": "",
+     "address": "DCWEhJdJyjLrthbTqMNS8Pv4UYVwkDw2Xv"
+    },
+    {
+     "account": 0,
+     "change": 0,
+     "index": 0,
+     "testnet": true,
+     "passphrase": "",
+     "address": "nfxUeeTnkMFmTYQxiJfzr4hwYkgdQcner8"
+    },
+    {
+     "account": 2,
+     "change": 1,
+     "index": 3,
+     "testnet": true,
+     "passphrase": "",
+     "address": "nieX8XUE1fwiqqPTByvui6tZjsg9NfDYSu"
+    },
+    {
+     "account": 0,
+     "change": 0,
+     "index": 1,
+     "testnet": false,
+     "passphrase": "such-pass-wow",
+     "address": "DRQKhfzhHcPYhaqXDdUqjCZ2Dxf4SHuDh3"
+    }
+   ]
+  },
+  {
+   "entropy": "04b57114783a8bc9929688f5ab286186681c05a8ee306142",
+   "bits": 192,
+   "mnemonic": "again process eagle vacant post tooth engage speed volcano flock blur art limb actress photo ship genuine balance",
+   "seeds": {
+    "": "14b8fc74087777e47fe3df3e8c9934deb4820bc8a01e97d2997cba2b63db405e5200e5ad98f36ba7e75d8623291175b6113affe1aba1e578fd5e5d688db98f3d",
+    "TREZOR": "5e862b01dfe255335b86500f9f7cc13306fab18dc4be2326ef083dde132effa341ab64261d988fb9af065ed733fd5fb314b3236d5c135f73ce089dd77cc16ed8",
+    "such-pass-wow": "0f0e3dcf9a866f62d46d184892e00e91ba401e1acbc796ab2aedd2decdcf20a1b04a97a2009a4167229fd25085493a5e20bd6a3071ec87e502e22c515bc4c3d5"
+   },
+   "addresses": [
+    {
+     "account": 0,
+     "change": 0,
+     "index": 0,
+     "testnet": false,
+     "passphrase": "",
+     "address": "DRbLBe7UNE2rEdgdbbH3UXor6Z1yAxobXi"
+    },
+    {
+     "account": 0,
+     "change": 1,
+     "index": 0,
+     "testnet": false,
+     "passphrase": "",
+     "address": "DDrHBS6GRuoMT2buGPVrtzfUyTB49jwfzk"
+    },
+    {
+     "account": 1,
+     "change": 0,
+     "index": 5,
+     "testnet": false,
+     "passphrase": "",
+     "address": "DN5JwZ1EzcA2RuuGaa3hXaUvcUQDk7KrG8"
+    },
+    {
+     "account": 0,
+     "change": 0,
+     "index": 0,
+     "testnet": true,
+     "passphrase": "",
+     "address": "nkr6qPeQ3mA4TjZM5rKT59u6nEU6eJm8m1"
+    },
+    {
+     "account": 2,
+     "change": 1,
+     "index": 3,
+     "testnet": true,
+     "passphrase": "",
+     "address": "nhwPtxCMpkxMsgLgkQQHusfTTdNY8pvGs3"
+    },
+    {
+     "account": 0,
+     "change": 0,
+     "index": 1,
+     "testnet": false,
+     "passphrase": "such-pass-wow",
+     "address": "D9uoQVk5evxbRVRa1hGditkXDou7yiSoYw"
+    }
+   ]
+  },
+  {
+   "entropy": "5de9486420337d7b90af545a5e1d3e7bbaa5256b1e639f78ac4c1dc5",
+   "bits": 224,
+   "mnemonic": "fuel engage boil document daughter saddle dress tunnel fog valley exhibit wash prevent naive property small panda shell basic describe foot",
+   "seeds": {
+    "": "e982e3113bc090d9132eff36474e9f1f031b9b524e41c157668bbae3ac028e9288310719986a8b95c6124729fd890af976f36b25a38e9d04e496f0ba8f6f0376",
+    "TREZOR": "ddbad2e47021efd05129df7f69b3f1733bcfbf2d7c5d3e033948a1965c50331d5407bd16afeced063c703f54be9e183106eed180626ac2ba22ac3ab7ab6a8542",
+    "such-pass-wow": "f18e31f13bbdd2e9661abd6913931df49945d812ff01183eb504ed6563d6e64a9db4d5f7299ec14f65ac31f0dc29d577ef8e1f58ca58eae013f823e050e1cb2c"
+   },
+   "addresses": [
+    {
+     "account": 0,
+     "change": 0,
+     "index": 0,
+     "testnet": false,
+     "passphrase": "",
+     "address": "DTPhRMMpnM9SKobaBN5ZerrxkikE2bsvMj"
+    },
+    {
+     "account": 0,
+     "change": 1,
+     "index": 0,
+     "testnet": false,
+     "passphrase": "",
+     "address": "DAWN8kuYz65Rk9P3Yt2ntoh9RyY6FLNrGP"
+    },
+    {
+     "account": 1,
+     "change": 0,
+     "index": 5,
+     "testnet": false,
+     "passphrase": "",
+     "address": "DKAdUnW7C6NL8jcbEZPZDhyd9NhAg4j14C"
+    },
+    {
+     "account": 0,
+     "change": 0,
+     "index": 0,
+     "testnet": true,
+     "passphrase": "",
+     "address": "nUu3vzPuAc5VTSGxFiL5yda5h3bXimcSdR"
+    },
+    {
+     "account": 2,
+     "change": 1,
+     "index": 3,
+     "testnet": true,
+     "passphrase": "",
+     "address": "nfq72ViuZTG3UUaSomHL5Thv3yqoSRxueD"
+    },
+    {
+     "account": 0,
+     "change": 0,
+     "index": 1,
+     "testnet": false,
+     "passphrase": "such-pass-wow",
+     "address": "D5FAvZQQWHngxGQTZJZ3dgP8hJt3RypFLh"
+    }
+   ]
+  },
+  {
+   "entropy": "8c0026124b6f48995eb507ff97d674998f37204e82008efdbedb119b232b739e",
+   "bits": 256,
+   "mnemonic": "metal abuse loyal nothing virus erosion kiss path zebra salt outdoor credit vibrant mother deliver divorce moment unknown replace case rate noble solar sheriff",
+   "seeds": {
+    "": "f2e84afb68a46fcdb19fb7ad9368a36c98b022a746f74f7cc68be650139a78e7f6ebe721e0f0fa789470cd0a809cde3d7e65aeb843857c3e7d9d40e4a4a4790b",
+    "TREZOR": "816c2924cb60222082190427ecfdbe6ffb1824c91c84e457a4bb726bda2afeb9865ff6029d85c798765b5c117ab5b2af9a275be07be44f5c751a64f10ee6b2dc",
+    "such-pass-wow": "907cf8829e9d919ad74352a8cbd4f6ec277084bd7c90cc3257abc84d01a26b9830001ef15bd1f871a3561dd3b7398d420777dd1b35bbdbea5ddef7a62a13e313"
+   },
+   "addresses": [
+    {
+     "account": 0,
+     "change": 0,
+     "index": 0,
+     "testnet": false,
+     "passphrase": "",
+     "address": "DFVZgmuEMLCNLPajnfAey8ktMnUGPmVVHV"
+    },
+    {
+     "account": 0,
+     "change": 1,
+     "index": 0,
+     "testnet": false,
+     "passphrase": "",
+     "address": "DJ3jYbQsqZ7zPsvvkJsgRTD4zXf7A5j831"
+    },
+    {
+     "account": 1,
+     "change": 0,
+     "index": 5,
+     "testnet": false,
+     "passphrase": "",
+     "address": "DEwRoCqsn6yeuZ9oQQf5hhWrdCRwwu6HmJ"
+    },
+    {
+     "account": 0,
+     "change": 0,
+     "index": 0,
+     "testnet": true,
+     "passphrase": "",
+     "address": "nZHohcDJLfjn8kcyAKK4dCTpQm9eYXY9GJ"
+    },
+    {
+     "account": 2,
+     "change": 1,
+     "index": 3,
+     "testnet": true,
+     "passphrase": "",
+     "address": "npV423F7r3uCQh4bJr4DphqBnDzPdd4E3X"
+    },
+    {
+     "account": 0,
+     "change": 0,
+     "index": 1,
+     "testnet": false,
+     "passphrase": "such-pass-wow",
+     "address": "DM99iDBZpfj1aUPjFHwh2vUwvaLbjcGeac"
+    }
+   ]
+  },
+  {
+   "entropy": "7f7f7f7f7f7f7f7f7f7f7f7f7f7f7f7f7f7f7f7f7f7f7f7f7f7f7f7f7f7f7f7f",
+   "bits": 256,
+   "mnemonic": "legal winner thank year wave sausage worth useful legal winner thank year wave sausage worth useful legal winner thank year wave sausage worth title",
+   "seeds": {
+    "": "761914478ebf6fe16185749372e91549361af22b386de46322cf8b1ba7e92e80c4af05196f742be1e63aab603899842ddadf4e7248d8e43870a4b6ff9bf16324",
+    "TREZOR": "bc09fca1804f7e69da93c2f2028eb238c227f2e9dda30cd63699232578480a4021b146ad717fbb7e451ce9eb835f43620bf5c514db0f8add49f5d121449d3e87",
+    "such-pass-wow": "81833e38fd9305d4f162e1b822eea21c4ddfddd526d5963b244912ee3ee5acd9d5eb91cc2e452dc08b3c66b355fe3110d894e7443af04b67d66021d4a37766bf"
+   },
+   "addresses": [
+    {
+     "account": 0,
+     "change": 0,
+     "index": 0,
+     "testnet": false,
+     "passphrase": "",
+     "address": "DPsYNxxhSSmHvKU7Gqk7WwvjPcvTfXVyVC"
+    },
+    {
+     "account": 0,
+     "change": 1,
+     "index": 0,
+     "testnet": false,
+     "passphrase": "",
+     "address": "D7CAq1UPMEJHtcLmKAqHbguvQegNYYKMg3"
+    },
+    {
+     "account": 1,
+     "change": 0,
+     "index": 5,
+     "testnet": false,
+     "passphrase": "",
+     "address": "DPriNAbjvCGuwSjwwpyxWJunXufssaktYh"
+    },
+    {
+     "account": 0,
+     "change": 0,
+     "index": 0,
+     "testnet": true,
+     "passphrase": "",
+     "address": "nov4Q7Vv9qxKGrE796yvx8sUV5fUPiKZ6a"
+    },
+    {
+     "account": 2,
+     "change": 1,
+     "index": 3,
+     "testnet": true,
+     "passphrase": "",
+     "address": "nsWVyV8euozcPL8iQvFrwwqCkzvtTSBjCP"
+    },
+    {
+     "account": 0,
+     "change": 0,
+     "index": 1,
+     "testnet": false,
+     "passphrase": "such-pass-wow",
+     "address": "DR67oUgj5tzAHWTwyM7vJizC5Lyfi7Ln7q"
+    }
+   ]
+  }
+ ]
+}
