@@ -14,7 +14,8 @@
 // build-info.json and SHA256SUMS.
 //
 // It refuses to write a bundle that contains Math.random, any network API, any storage write, innerHTML-style
-// sinks, or a service worker registration (see FORBIDDEN below).
+// sinks, or a service worker registration (see FORBIDDEN below), and one that writes the clipboard anywhere but
+// in the single "Copy address" call (public deposit address only).
 
 import { build } from 'esbuild';
 import { createHash } from 'node:crypto';
@@ -50,7 +51,7 @@ const FORBIDDEN = [
   ['service worker', /serviceWorker\.register/],
   ['history write', /pushState|replaceState|location\.hash\s*=|location\.search\s*=/],
   ['workers', /new Worker|importScripts|SharedWorker/],
-  ['clipboard', /navigator\.clipboard|execCommand/],
+  ['clipboard read or non-text write', /execCommand|clipboard\.(read|readText|write)\s*\(|ClipboardItem/],
   ['eval', /\beval\s*\(|new Function\s*\(/],
 ];
 
@@ -82,6 +83,9 @@ const js = await build({
 const jsBytes = Buffer.from(js.outputFiles[0].contents);
 const jsText = jsBytes.toString('utf8');
 for (const [name, re] of FORBIDDEN) if (re.test(jsText)) throw new Error(`the vault bundle must not contain ${name} (${re})`);
+// The clipboard is written in exactly one place: "Copy address" on the Store step, after the wipe, with the public
+// deposit address only (test/ui.test.ts checks what is written).
+if ((jsText.match(/clipboard\.writeText\(/g) ?? []).length !== 1) throw new Error('the vault bundle must write the clipboard in exactly one place (Copy address)');
 const bundledPackages = [...new Set(Object.keys(js.metafile.inputs).map((p) => /node_modules\/((?:@[^/]+\/)?[^/]+)/.exec(p)?.[1] ?? (/(^|\/)core\/dist\//.test(p) ? '@dogejs/core' : null)).filter(Boolean))].sort();
 
 const css = await build({ entryPoints: [join(here, 'src/static/app.css')], bundle: true, minify: true, write: false, loader: { '.css': 'css' }, logLevel: 'warning' });

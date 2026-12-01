@@ -41,6 +41,8 @@ export class VaultApp {
   rolls = '';
   diceOnly = false;
   secret: Secret | null = null;
+  /** The public deposit address, kept after the wipe for the Store step (never anything secret). Dropped on Finish. */
+  deposit: string | null = null;
   paperMode: 'print' | 'hand' | null = null;
   secretQr = false;
   paper: Paper = 'a4';
@@ -58,6 +60,7 @@ export class VaultApp {
   #template: HTMLElement | null = null;
   #stopScan: (() => void) | null = null;
   #onlineEl: HTMLElement | null = null;
+  #watchOffline: HTMLElement | null = null;
 
   constructor(deps: AppDeps) {
     this.root = deps.root;
@@ -124,6 +127,7 @@ export class VaultApp {
     this.wiped = false;
     this.finished = false;
     this.storageResult = null;
+    this.deposit = null;
   }
 
   go(step: number): void {
@@ -138,9 +142,11 @@ export class VaultApp {
 
   render(): void {
     const doc = this.win.document;
-    this.root.querySelectorAll('.secret-host').forEach((n) => scrub(n));
+    // The words' hosts, and the Store step's address and Watch link (public, but dropped as soon as they leave the screen).
+    this.root.querySelectorAll('.secret-host, .public-host').forEach((n) => scrub(n));
     this.root.replaceChildren();
     this.#onlineEl = null;
+    this.#watchOffline = null;
     const body = this.finished ? this.viewFinished() : this.viewStep();
     this.root.append(this.header(), body, h('p', { class: 'foot' }, t('app.version', { v: VERSION })));
     this.setPrint(this.defaultPrint());
@@ -210,6 +216,8 @@ export class VaultApp {
   }
 
   updateOnline(): void {
+    const wo = this.#watchOffline;
+    if (wo && wo.isConnected) wo.hidden = this.win.navigator.onLine !== false;
     const el = this.#onlineEl;
     if (!el || !el.isConnected) return;
     const on = this.win.navigator.onLine !== false;
@@ -226,7 +234,7 @@ export class VaultApp {
       const a = this.secret.addresses[0]!;
       out.push(
         h('p', { class: 'ok', role: 'status' }, icon([...ICONS.check]), t('make.ready')),
-        h('figure', { class: 'addr' }, qrSvg(a.address, t('qr.address')), h('figcaption', {}, h('span', { class: 'lbl' }, t('make.addressLabel')), h('code', { id: 'deposit' }, a.address))),
+        h('figure', { class: 'addr' }, qrSvg(a.address, t('qr.address')), h('figcaption', {}, h('span', { class: 'lbl' }, t('make.addressLabel')), addrCode(a.address, 'deposit'))),
         h('p', { class: 'quiet' }, t('make.addressNote')),
         h('p', { class: 'quiet', id: 'source' }, t(`make.source.${this.secret.source}` as StringKey, { n: this.secret.diceCount })),
         this.nav(this.btn(t('make.next'), () => this.go(3))),
@@ -297,6 +305,7 @@ export class VaultApp {
       if (again.some((a, i) => a.address !== keys.addresses[i]!.address)) throw new Error('address self-check failed');
       this.wipe();
       this.secret = { entropy, words: keys.words, addresses: keys.addresses, source, diceCount: r.rolls.length };
+      this.deposit = keys.addresses[0]!.address;
       this.checked = false;
       this.scanned = null;
       this.positions = pickPositions(keys.words.length, CHECK_COUNT, this.crypto);
@@ -332,12 +341,13 @@ export class VaultApp {
       this.buildSheet();
       out.push(
         this.printerAdvice(),
-        h('details', { class: 'more', id: 'print-adv' }, h('summary', {}, t('app.advanced')), h('label', { class: 'opt', for: 'secret-qr' }, qrBox, t('paper.secretQr')), h('p', { class: 'quiet small' }, t('paper.secretQrWhy'))),
         this.paperSize(),
-        h('div', { class: 'nav' }, this.btn(t('paper.printButton'), () => this.print('sheet'), 'print'), this.btn(t('paper.printed'), () => this.go(4), 'next', 'btn alt')),
         h('p', { class: 'lbl' }, t('paper.preview')),
         h('p', { class: 'quiet small' }, t('paper.foldHelp')),
+        h('ul', { class: 'parts quiet small', id: 'parts' }, h('li', {}, h('b', {}, '1'), t('paper.part1')), h('li', {}, h('b', {}, '2'), t('paper.part2')), h('li', {}, h('b', {}, '3'), t('paper.part3'))),
         h('div', { class: 'preview secret-host', id: 'preview' }, this.#sheet),
+        h('div', { class: 'nav two' }, this.btn(t('paper.printButton'), () => this.print('sheet'), 'print'), this.btn(t('paper.printed'), () => this.go(4), 'next', 'btn alt')),
+        h('details', { class: 'more', id: 'print-adv' }, h('summary', {}, t('app.advanced')), h('label', { class: 'opt', for: 'secret-qr' }, qrBox, t('paper.secretQr')), h('p', { class: 'quiet small' }, t('paper.secretQrWhy'))),
       );
     } else {
       const grid = h('ol', { class: 'hand secret', id: 'hand-words', 'aria-label': t('paper.handTitle') });
@@ -348,7 +358,7 @@ export class VaultApp {
         h('p', { class: 'quiet' }, t('paper.handHelp')),
         h('div', { class: 'secret-host' }, grid),
         h('p', { class: 'quiet' }, t('paper.handAddress')),
-        h('p', { class: 'hand-addr' }, h('span', { class: 'lbl' }, t('make.addressLabel')), h('code', { id: 'hand-address' }, sec.addresses[0]!.address)),
+        h('p', { class: 'hand-addr' }, h('span', { class: 'lbl' }, t('make.addressLabel')), addrCode(sec.addresses[0]!.address, 'hand-address')),
         h('section', { class: 'box' }, h('h2', {}, t('paper.handTemplate')), h('p', { class: 'quiet small' }, t('paper.handTemplateWhy')), this.paperSize(), this.btn(t('paper.printButton'), () => this.print('template'), 'print-template', 'btn alt')),
         h('p', { class: 'never' }, t('paper.never')),
         h('div', { class: 'nav' }, this.btn(t('paper.handDone'), () => this.go(4))),
@@ -437,11 +447,13 @@ export class VaultApp {
       fields.forEach((f) => f.input.addEventListener('focus', () => (active = f.input)));
       const form = h('form', { class: 'check', id: 'check-form', autocomplete: 'off', novalidate: true });
       form.append(h('p', {}, t('check.prompt')));
-      for (const f of fields) form.append(h('div', { class: 'field' }, h('label', { for: f.input.id }, t('check.word', { n: f.p + 1 })), f.input, f.err));
+      for (const f of fields) form.append(h('div', { class: 'field' }, h('label', { for: f.input.id }, t('check.word', { n: f.p + 1, total: sec.words.length })), f.input, f.err));
       if (coarse) {
+        // Laid out like a phone keyboard (three rows), so letters are where people expect them.
         const pad = h('div', { class: 'pad', role: 'group', 'aria-label': t('check.letters') });
-        for (const ch of 'qwertyuiopasdfghjklzxcvbnm') pad.append(h('button', { type: 'button', class: 'key', onclick: () => { if (active) { active.value += ch; active.focus(); } } }, ch));
-        pad.append(h('button', { type: 'button', class: 'key wide', onclick: () => { if (active) { active.value = active.value.slice(0, -1); active.focus(); } } }, t('check.erase')));
+        const key = (ch: string): HTMLElement => h('button', { type: 'button', class: 'key', onclick: () => { if (active) { active.value += ch; active.focus(); } } }, ch);
+        for (const row of ['qwertyuiop', 'asdfghjkl', 'zxcvbnm']) pad.append(h('div', { class: 'pad-row' }, ...[...row].map(key)));
+        pad.lastElementChild!.append(h('button', { type: 'button', class: 'key wide', onclick: () => { if (active) { active.value = active.value.slice(0, -1); active.focus(); } } }, t('check.erase')));
         form.append(pad);
       }
       form.append(h('div', { class: 'nav' }, h('button', { type: 'submit', class: 'btn', id: 'check' }, t('check.button'))));
@@ -468,7 +480,8 @@ export class VaultApp {
     }
     const Detector = (this.win as unknown as { BarcodeDetector?: BarcodeDetectorLike }).BarcodeDetector;
     if (Detector && typeof this.win.navigator.mediaDevices?.getUserMedia === 'function') out.push(this.scanBox(Detector, sec.addresses[0]!.address));
-    out.push(this.nav(this.checked ? this.btn(t('app.next'), () => this.go(5)) : null));
+    // Before the check passes, "Back to the words" is the way back; a second Back would go to the same place.
+    out.push(this.nav(this.checked ? this.btn(t('app.next'), () => this.go(5)) : null, this.checked));
     return out;
   }
 
@@ -556,14 +569,55 @@ export class VaultApp {
 
   /* 7 */
   vStore(): Child[] {
-    const isFile = this.win.location.protocol === 'file:';
     return [
       ...this.title('store.title', 'store.why'),
       h('ul', { class: 'tips' }, h('li', {}, t('store.1')), h('li', {}, t('store.2')), h('li', {}, t('store.3')), h('li', {}, t('store.4'))),
-      h('section', { class: 'box' }, h('h2', {}, t('store.testTitle')), h('p', {}, t('store.test'))),
-      h('section', { class: 'box' }, h('h2', {}, t('store.watchTitle')), h('p', {}, t('store.watch')), h('p', { class: 'quiet small' }, t('store.watchLater'), ' ', isFile ? h('span', {}, t('store.watchUrl')) : h('a', { href: '../../watch/', rel: 'noreferrer', id: 'watch-link' }, t('store.watchLink')))),
+      this.watchBox(),
       this.nav(this.btn(t('app.next'), () => this.go(7))),
     ];
+  }
+
+  /**
+   * "Test with a small amount" and the way to watch the balance later. The Watch link carries only the public
+   * deposit address, and exists only once the secrets are gone (this step comes after "Remove it now").
+   * Following it is a navigation the visitor makes in a new tab; this page itself still makes no request.
+   */
+  watchBox(): HTMLElement {
+    const box = h('section', { class: 'box watch public-host', id: 'watch-box' }, h('h2', {}, t('store.testTitle')), h('p', {}, t('store.test')));
+    const addr = this.deposit;
+    if (!addr || !this.wiped || this.secret) {
+      box.append(h('p', {}, t('store.watch')));
+      return box;
+    }
+    const isFile = this.win.location.protocol === 'file:';
+    const href = `${isFile ? WATCH_URL : '../../watch/app/'}#add=${encodeURIComponent(addr)}&name=Paper%20vault`;
+    // (the click handler reads the address when clicked, so no closure keeps a copy of it)
+    const copyBtn = this.btn(t('store.copy'), () => void this.copyAddress(copyBtn), 'copy-address', 'btn alt small');
+    const code = addrCode(addr, 'store-address');
+    const offline = h('p', { class: 'quiet small', id: 'watch-offline' }, t('store.offline'));
+    offline.hidden = this.win.navigator.onLine !== false;
+    this.#watchOffline = offline;
+    box.append(
+      h('figure', { class: 'addr store' }, qrSvg(addr, t('qr.address')), h('figcaption', {}, h('span', { class: 'lbl' }, t('make.addressLabel')), code, copyBtn, h('span', { class: 'quiet small' }, t('store.qrNote')))),
+      h('p', { class: 'watch-go' }, h('a', { href, target: '_blank', rel: 'noopener noreferrer', id: 'watch-link', class: 'btn alt' }, t('store.watchLink'))),
+      h('p', { class: 'quiet small', id: 'watch-reveals' }, t('store.reveals')),
+      offline,
+    );
+    return box;
+  }
+
+  /** Copies the public deposit address (and nothing else) when the visitor asks. Falls back to selecting it. */
+  async copyAddress(button: HTMLButtonElement): Promise<void> {
+    const addr = this.deposit;
+    const code = this.root.querySelector('#store-address');
+    if (!addr || !code) return;
+    try {
+      await this.win.navigator.clipboard.writeText(addr);
+      button.textContent = t('store.copied');
+    } catch {
+      this.win.getSelection()?.selectAllChildren(code);
+      button.textContent = t('store.copyByHand');
+    }
   }
 
   /* 8 */
@@ -580,6 +634,7 @@ export class VaultApp {
 
   finish(): void {
     this.wipe();
+    this.deposit = null;
     this.finished = true;
     this.render();
   }
@@ -591,6 +646,19 @@ export class VaultApp {
   lost(): Child[] {
     return [h('h1', { tabindex: '-1' }, t('app.restarted')), this.nav(this.btn(t('make.button'), () => this.go(2)), false)];
   }
+}
+
+/** Where Watch lives, for the downloaded file (on the site the link is relative). */
+export const WATCH_URL = 'https://dogejs.com/watch/app/';
+
+/**
+ * An address in groups of four characters, for reading and copying by hand. The groups are separate elements spaced
+ * by CSS, so the text (and a copy of it) has no spaces.
+ */
+export function addrCode(address: string, id: string): HTMLElement {
+  const code = h('code', { id, class: 'grp' });
+  for (let i = 0; i < address.length; i += 4) code.append(h('span', {}, address.slice(i, i + 4)));
+  return code;
 }
 
 /* -------------------------------------------------------------------- the sheet */

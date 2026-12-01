@@ -1,5 +1,33 @@
 # Changelog
 
+## 0.2.0 (2026-12-01)
+
+### Added
+- Store step: "Check the balance later with Watch", a plain link that opens DogeJS Watch in a new tab
+  (`rel="noopener noreferrer"`) at `/watch/app/#add=<deposit address>&name=Paper%20vault`, where Watch asks before
+  adding it. It appears only after "Remove it now", carries only the public deposit address, and one line under it
+  says what opening it reveals and to whom. From the downloaded file it is the full `https://dogejs.com/watch/app/...`
+  address. Offline, a line says the link needs a connection later, with the "type or scan it in Watch" guidance.
+- Store step: the deposit address with its QR code, and "Copy address" (the only clipboard write, public address only;
+  if the browser refuses, the address is selected for copying by hand).
+
+### Changed
+- Addresses on screen are shown in groups of four characters (easier to copy by hand and compare); copying them
+  gives no spaces.
+- Print: the paper size and the preview (with a three-line key: top outside, words inside, notes fold over) come
+  before the Print button; the words-QR option moved below it.
+- Check: "Word 6 of 12"; one way back ("Back to the words") instead of two links to the same place; the on-page
+  letter keys are laid out like a phone keyboard (z on the bottom row) and are taller.
+- No passphrase ("25th word") option, now final: the DogeJS Wallet cannot restore with one, and a forgotten
+  passphrase loses the coins.
+
+### Security
+- No change for words or keys. See SECURITY.md, "The two things that touch the outside". The build now allows exactly
+  one `clipboard.writeText(` and still refuses `execCommand`, clipboard reads and every network API.
+- Tests: 48 -> 51 unit tests; the browser test follows the Watch link (new tab URL, no opener or referrer, no request by
+  the vault page), checks the clipboard holds only the address, and checks the link online, offline and from file://.
+
+
 ## 0.1.0 (2026-12-01)
 
 First version of the DogeJS Vault: a paper cold-storage maker.

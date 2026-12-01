@@ -8,14 +8,15 @@ remove the digital copy, store it, and later spend it with the DogeJS Wallet. Th
 nothing. DogeJS runs no server.
 
 - Site: `https://dogejs.com/vault/` (product page), `https://dogejs.com/vault/app/` (the tool)
-- Offline: `https://dogejs.com/vault/app/dogejs-vault-0.1.0.html`, one self-contained file (SHA-256 in
+- Offline: `https://dogejs.com/vault/app/dogejs-vault-0.2.0.html`, one self-contained file (SHA-256 in
   `SHA256SUMS` and on the product page)
 
 ## Compatible with the DogeJS Wallet
 
 BIP39 English words (12, or 24 under Advanced), no passphrase, account `m/44'/3'/0'`, receive addresses
 `m/44'/3'/0'/0/i`, P2PKH ("D…"). That is the wallet's main-network account. Restore with "Restore from recovery
-phrase", then "Real Dogecoin". There is no passphrase ("25th word") option because the wallet cannot enter one.
+phrase", then "Real Dogecoin". There is no passphrase ("25th word") option: the wallet cannot enter one, and a
+forgotten passphrase would lose the coins.
 
 ## Build
 
@@ -31,7 +32,7 @@ byte-identical (tested). No `.mjs` on the site.
 ## Test
 
 ```sh
-npx vitest run                  # unit + jsdom + build (48 tests)
+npx vitest run                  # unit + jsdom + build (51 tests)
 npx tsc --noEmit -p . && npx tsc --noEmit -p tsconfig.test.json
 python3 e2e/run.py              # Chrome via Playwright, port VAULT_E2E_PORT (default 9321)
 ```
@@ -59,6 +60,12 @@ entropy.fill(0);
 | `parseDice`, `diceBits`, `randomInt`, `systemBytes`, `sha256`, `requireCrypto` | entropy helpers |
 | `pickPositions`, `wordMatches`, `isListWord`, `normalizeWord` | paper check |
 | `snapshotStorage`, `storageChanges` | the "saved nothing" check |
+
+## After the vault is made
+
+Once "Remove it now" has run, the Store step shows the deposit address, its QR code, "Copy address" and a link
+"Check the balance later with Watch" (`/watch/app/#add=<address>&name=Paper%20vault`, new tab, no opener or
+referrer). The link carries only the public address; the vault page itself still makes no request.
 
 ## Strings
 

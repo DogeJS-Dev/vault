@@ -83,6 +83,12 @@ describe('build', () => {
     const js = readFileSync(join(a, files(a).find((x) => x.endsWith('.js'))!), 'utf8');
     for (const re of [/Math\.random/, /\bfetch\(/, /XMLHttpRequest/, /WebSocket/, /sendBeacon/, /setItem\(/, /innerHTML/, /serviceWorker\.register/, /pushState|replaceState/, /indexedDB\.open/, /caches\.open/]) expect(js).not.toMatch(re);
     expect(js).toContain('getRandomValues');
+    // the clipboard: written in exactly one place ("Copy address", the public deposit address), never read
+    expect(js.match(/clipboard\.writeText\(/g)).toHaveLength(1);
+    expect(js).not.toMatch(/execCommand|clipboard\.(read|readText|write)\(|ClipboardItem/);
+    // the only way out is a link the visitor opens (Watch, in a new tab, without opener or referrer)
+    expect(js).toContain('noopener noreferrer');
+    expect(js).not.toMatch(/window\.open\(|\.open\(\s*["'`]http/);
   });
 
   it('THIRD_PARTY_LICENSES carries @dogejs/core’s own list unchanged', () => {

@@ -27,7 +27,7 @@ function s<K extends keyof SVGElementTagNameMap>(tag: K, attrs: Record<string, s
   return n;
 }
 
-/** Overwrites the text of every text node under `node`, then empties it (best effort against leftovers in the DOM). */
+/** Overwrites the text of every text node under `node`, clears inputs and link targets, then empties it (best effort against leftovers in the DOM). */
 export function scrub(node: Node | null | undefined): void {
   if (!node) return;
   const walker = document.createTreeWalker(node, NodeFilter.SHOW_TEXT);
@@ -35,6 +35,7 @@ export function scrub(node: Node | null | undefined): void {
   while (walker.nextNode()) texts.push(walker.currentNode as Text);
   for (const t of texts) t.data = '';
   if (node instanceof Element) node.querySelectorAll('input, textarea').forEach((i) => ((i as HTMLInputElement).value = ''));
+  if (node instanceof Element) node.querySelectorAll('a[href]').forEach((a) => a.removeAttribute('href'));
   while (node.firstChild) node.removeChild(node.firstChild);
 }
 

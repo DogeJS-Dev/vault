@@ -4,7 +4,7 @@ import { webcrypto } from 'node:crypto';
 import { readdirSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { VaultApp, defaultPaper, renderSheet } from '../src/ui/app.js';
+import { VaultApp, addrCode, defaultPaper, renderSheet } from '../src/ui/app.js';
 import { en, t } from '../src/strings/en.js';
 import { isListWord, normalizeWord, storageChanges, wordMatches } from '../src/lib/check.js';
 import type { CryptoLike } from '../src/lib/entropy.js';
@@ -61,6 +61,7 @@ describe('the flow', () => {
     await toPaper(app);
     const sec = app.secret!;
     const words = [...sec.words];
+    const deposit = sec.addresses[0]!.address;
     const entropyRef = sec.entropy;
     const wordsRef = sec.words;
     expect(words).toHaveLength(12);
@@ -109,12 +110,30 @@ describe('the flow', () => {
     expect(root.querySelector('#proved')!.textContent).toContain(t('wipe.provedStorage'));
     click('#next');
     expect(root.querySelector('main')!.id).toBe('step-store');
-    expect(root.querySelector('#watch-link')!.getAttribute('href')).toBe('../../watch/');
-    expect(root.querySelector('#watch-link')!.getAttribute('href')).not.toMatch(/D[1-9A-HJ-NP-Za-km-z]{25,}/); // no address in a link
+    // The Watch link: only after the wipe, only the public deposit address, a new tab without opener or referrer.
+    const link = root.querySelector('#watch-link')!;
+    expect(link.getAttribute('href')).toBe(`../../watch/app/#add=${deposit}&name=Paper%20vault`);
+    expect(link.getAttribute('target')).toBe('_blank');
+    expect(link.getAttribute('rel')).toBe('noopener noreferrer');
+    for (const w of words) expect(link.getAttribute('href')!.toLowerCase()).not.toContain(w + '&');
+    expect(decodeURIComponent(link.getAttribute('href')!).replace(deposit, '').replace('Paper vault', '')).toBe('../../watch/app/#add=&name=');
+    expect(root.querySelector('#watch-reveals')!.textContent).toBe(t('store.reveals'));
+    expect(root.querySelector('#store-address')!.textContent).toBe(deposit);
+    expect(root.querySelectorAll('#watch-box svg.qr')).toHaveLength(1);
+    expect((root.querySelector('#watch-offline') as HTMLElement).hidden).toBe(true); // jsdom is "online"
+    // Copy address writes the public address and nothing else
+    const writes: string[] = [];
+    Object.defineProperty(navigator, 'clipboard', { configurable: true, value: { writeText: async (x: string) => void writes.push(x) } });
+    click('#copy-address');
+    await until(() => writes.length > 0);
+    expect(writes).toEqual([deposit]);
+    await until(() => root.querySelector('#copy-address')!.textContent === t('store.copied'));
     click('#next');
     expect(root.querySelector('main')!.id).toBe('step-spend');
     click('#finish');
     expect(root.querySelector('main')!.id).toBe('step-done');
+    expect(app.deposit).toBeNull();
+    expect(root.textContent).not.toContain(deposit);
     expect(setItem).not.toHaveBeenCalled();
     expect(cookieSet).not.toHaveBeenCalled();
     expect(location.hash).toBe('');
@@ -202,6 +221,48 @@ describe('the flow', () => {
     click('#mode-print');
     expect(root.querySelectorAll('#sheet .more-addr li')).toHaveLength(4);
     app.wipe();
+  });
+});
+
+describe('the Watch link (round AH3)', () => {
+  it('never exists before the wipe; offline it says the link needs a connection and offers the copy', async () => {
+    const app = new VaultApp({ root, crypto });
+    await toPaper(app);
+    const deposit = app.secret!.addresses[0]!.address;
+    // even if the Store step were shown before the wipe, there is no link (the secrets still exist)
+    app.go(6);
+    expect(root.querySelector('#watch-link')).toBeNull();
+    expect(root.querySelector('#watch-box')!.textContent).toContain(t('store.watch'));
+    app.go(5);
+    Object.defineProperty(navigator, 'onLine', { configurable: true, get: () => false });
+    click('#wipe');
+    await until(() => !!root.querySelector('#wiped'));
+    click('#next');
+    expect(root.querySelector('#watch-link')!.getAttribute('href')).toContain('#add=' + deposit);
+    expect((root.querySelector('#watch-offline') as HTMLElement).hidden).toBe(false);
+    expect(root.querySelector('#watch-offline')!.textContent).toBe(t('store.offline'));
+    Object.defineProperty(navigator, 'onLine', { configurable: true, get: () => true });
+    window.dispatchEvent(new Event('online'));
+    expect((root.querySelector('#watch-offline') as HTMLElement).hidden).toBe(true);
+    // the clipboard refuses: the address is selected for copying by hand
+    Object.defineProperty(navigator, 'clipboard', { configurable: true, value: { writeText: async () => { throw new Error('denied'); } } });
+    click('#copy-address');
+    await until(() => root.querySelector('#copy-address')!.textContent === t('store.copyByHand'));
+    expect(window.getSelection()!.toString()).toBe(deposit);
+  });
+  it('from the downloaded file (file://) the link is the absolute dogejs.com address', () => {
+    const fakeWin = Object.create(window) as Window & typeof globalThis;
+    Object.defineProperty(fakeWin, 'location', { value: { protocol: 'file:' } });
+    const app = new VaultApp({ root, crypto, win: fakeWin });
+    app.deposit = 'DBus3bamQjgJULBJtYXpEzDWQRwF5iwxgC';
+    app.wiped = true;
+    const box = app.watchBox();
+    expect(box.querySelector('#watch-link')!.getAttribute('href')).toBe('https://dogejs.com/watch/app/#add=DBus3bamQjgJULBJtYXpEzDWQRwF5iwxgC&name=Paper%20vault');
+  });
+  it('addresses are shown in groups of four, and their text has no spaces', () => {
+    const c = addrCode('DBus3bamQjgJULBJtYXpEzDWQRwF5iwxgC', 'x');
+    expect(c.children).toHaveLength(9);
+    expect(c.textContent).toBe('DBus3bamQjgJULBJtYXpEzDWQRwF5iwxgC');
   });
 });
 

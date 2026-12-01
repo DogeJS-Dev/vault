@@ -124,11 +124,14 @@ def check_pdf(page, path, paper, words, static_sel, label):
     pages, size = pdf_info(path)
     check(pages == 1 and size == SIZES[paper], f'{label}: one {paper.upper()} page ({pages} page(s), {size} pt)')
     text = pdf_text(path).lower()
-    static = page.evaluate('''sel => { const s = document.querySelector(sel).cloneNode(true); s.querySelectorAll('.words .w').forEach(n => n.textContent = ''); return s.textContent.toLowerCase(); }''', static_sel)
+    # The sheet's own fixed text, read as rendered (innerText keeps line breaks between the address lines, as the PDF
+    # does; textContent would glue neighbouring addresses into tokens that can look like a word): words blanked for a moment.
+    static = page.evaluate('''sel => { const ws = [...document.querySelectorAll(sel + ' .words .w')]; const keep = ws.map(n => n.textContent); ws.forEach(n => n.textContent = ''); const out = document.querySelector(sel).innerText.toLowerCase(); ws.forEach((n, i) => n.textContent = keep[i]); return out; }''', static_sel)
     tok = lambda s: re.findall(r'[a-z]+', s)
     tp, ts = tok(text), tok(static)
     ok = all(tp.count(w) == ts.count(w) + words.count(w) for w in set(words))
-    check(ok, f'{label}: each recovery word is in the PDF text exactly as often as in the phrase ({len(words)} words)')
+    off = [(w, tp.count(w), ts.count(w) + words.count(w)) for w in set(words) if tp.count(w) != ts.count(w) + words.count(w)]
+    check(ok, f'{label}: each recovery word is in the PDF text exactly as often as in the phrase ({len(words)} words){" " + str(len(off)) + " differ" if off else ""}')
     if words and words[0]:
         seq = re.findall(r'\b(\d{1,2})\s+([a-z]+)\b', text)
         nums = {int(n): w for n, w in seq if w in words and 1 <= int(n) <= len(words)}
@@ -157,15 +160,29 @@ def type_check(page, words, pos, wrong_first=True):
     page.wait_for_selector('#check-ok')
 
 
-def finish_flow(page, w, tag):
+def watch_href(deposit, file=False):
+    return ('https://dogejs.com/watch/app/' if file else '../../watch/app/') + f'#add={deposit}&name=Paper%20vault'
+
+
+def finish_flow(page, w, tag, deposit=None, offline=False, file=False):
     page.click('#next')
     page.wait_for_selector('#step-wipe')
+    check(page.evaluate("() => !document.querySelector('#watch-link') && !document.querySelector('#copy-address')"), f'{tag}: before the wipe there is no Watch link and no copy button')
     page.click('#wipe')
     page.wait_for_selector('#wiped')
     proved = page.inner_text('#proved')
     check('saved nothing in the browser' in proved, f'{tag}: the page proves on screen that it stored nothing ("{proved.splitlines()[-1][:70]}…")')
     page.click('#next')
     page.wait_for_selector('#step-store')
+    if deposit:
+        # (read with a plain evaluate: an element handle would keep the node, and so the address, alive in the heap)
+        href, target, rel = page.evaluate("() => { const a = document.querySelector('#watch-link'); return a ? [a.getAttribute('href'), a.target, a.rel] : [null, null, null]; }")
+        check(href == watch_href(deposit, file) and target == '_blank' and rel == 'noopener noreferrer',
+              f'{tag}: after the wipe, "Check the balance later with Watch" links to {"the absolute dogejs.com address" if file else "Watch"} with the deposit address only, in a new tab without opener or referrer ({href})')
+        check(page.inner_text('#store-address') == deposit and page.eval_on_selector('#watch-box', 'b => b.querySelectorAll("svg.qr").length') == 1, f'{tag}: the Store step shows the deposit address and its QR code')
+        check(page.is_visible('#watch-offline') == offline, f'{tag}: the "needs a connection later" line is {"shown (offline)" if offline else "hidden (online)"}')
+        check(page.is_visible('#copy-address') and 'BlockCypher' in page.inner_text('#watch-reveals'), f'{tag}: Copy address and the one line on what opening the link reveals')
+        page.screenshot(path=f'{SHOTS}/{tag.replace("://", "")}-store.png', full_page=True)
     page.click('#next')
     page.wait_for_selector('#step-spend')
     page.click('#finish')
@@ -342,7 +359,7 @@ def main():
             page.wait_for_selector('#step-check')
             pos = check_paper(page, words, 'hosted', 12)
             type_check(page, words, pos)
-            finish_flow(page, w, 'hosted')
+            finish_flow(page, w, 'hosted', deposit=addr)
             check(len(w.reqs) == n_after_load, f'hosted: zero network requests after the page loaded ({w.reqs[n_after_load:][:3]})')
             st = storage_state(page)
             check(st == {'local': 0, 'session': 0, 'cookie': '', 'idb': 0, 'caches': 0, 'sw': 0}, f'hosted: storage empty after a full run {st}')
@@ -384,6 +401,7 @@ def main():
             page.fill('#dice', '3 1 4 1 5 6 2 6 5 3 5')
             page.click('#make')
             page.wait_for_selector('#deposit')
+            addr2 = page.inner_text('#deposit')
             check('mixed with your 11 dice rolls' in page.inner_text('#source'), 'offline: the dice rolls are mixed in and the page says so')
             page.click('#next')
             page.click('#mode-hand')
@@ -401,7 +419,7 @@ def main():
             page.click('#next')
             pos = check_paper(page, words2, 'offline', 12)
             type_check(page, words2, pos, wrong_first=False)
-            finish_flow(page, w, 'offline')
+            finish_flow(page, w, 'offline', deposit=addr2, offline=True)
             check(len(w.reqs) == n0, f'offline: zero requests after load ({w.reqs[n0:][:3]})')
             st = storage_state(page)
             check(st == {'local': 0, 'session': 0, 'cookie': '', 'idb': 0, 'caches': 0, 'sw': 0}, f'offline: storage empty {st}')
@@ -437,7 +455,7 @@ def main():
             page.click('#next')
             pos = check_paper(page, words3, 'file://', 24)
             type_check(page, words3, pos, wrong_first=False)
-            finish_flow(page, w, 'file://')
+            finish_flow(page, w, 'file://', deposit=addrs3[0], offline=True, file=True)
             other = [u for u in w.reqs if not u.startswith('file://')]
             check(not other and len(words3) == 24, f'file://: the whole flow with no network at all, 24 words ({other[:3]})')
             check(not w.bad(), f'file://: no console errors, CSP or Trusted Types reports ({w.bad()[:3]})')
@@ -485,6 +503,31 @@ def main():
             page.click('#scan')
             page.wait_for_function("() => document.querySelector('#scan-box').textContent.includes('gives the right address')")
             check(True, 'camera: the QR code of the deposit address is accepted (BarcodeDetector stand-in, fake camera)')
+            # the Watch link: a navigation the visitor makes in a new tab, not a request of the vault page
+            page.tap('#next'); page.wait_for_selector('#step-wipe'); page.tap('#wipe'); page.wait_for_selector('#wiped')
+            page.tap('#next'); page.wait_for_selector('#step-store')
+            ctx.grant_permissions(['clipboard-read', 'clipboard-write'], origin=BASE)
+            page.tap('#copy-address')
+            page.wait_for_function("() => document.querySelector('#copy-address').textContent === 'Address copied'")
+            clip = page.evaluate('navigator.clipboard.readText()')
+            check(clip == addr, f'touch: Copy address puts the deposit address, and only it, on the clipboard ({clip[:8]}…)')
+            n_vault = len(w.reqs)
+            ext = []
+            ctx.route('**/*', lambda r: r.continue_() if r.request.url.startswith(BASE + '/') else (ext.append(r.request.url), r.abort()))
+            with ctx.expect_page() as pinfo:
+                page.tap('#watch-link')
+            pop = pinfo.value
+            pop.wait_for_load_state()
+            check(pop.url == f'{BASE}/watch/app/#add={addr}&name=Paper%20vault', f'touch: the new tab opens Watch with only the deposit address and the name in its URL ({pop.url[len(BASE):]})')
+            check(all(x not in pop.url.lower().split('#')[1].replace(addr.lower(), '') for x in [f'{words4[i]} {words4[i + 1]}' for i in range(11)]) and pop.url.split('#')[1] == f'add={addr}&name=Paper%20vault', 'touch: the new tab\'s URL holds nothing but the address and the name')
+            check(pop.evaluate('window.opener') is None and pop.evaluate('document.referrer') == '', 'touch: the new tab has no opener and no referrer')
+            pop.wait_for_selector('#wa-link', timeout=15000)
+            check(addr in pop.inner_text('#wa-link').replace('\n', '') and pop.inner_text('#wa-link-h') == 'Add this address to your watch list?', 'touch: Watch shows "Add this address to your watch list?" with the deposit address')
+            pop.screenshot(path=f'{SHOTS}/touch-watch-card-390.png', full_page=False)
+            check(len(w.reqs) == n_vault, f'touch: the vault page itself made no request when the link was followed ({w.reqs[n_vault:][:2]})')
+            pop.close()
+            page.tap('#next'); page.wait_for_selector('#step-spend'); page.tap('#finish'); page.wait_for_selector('#step-done')
+            check(addr not in page.content(), 'touch: after Finish the deposit address is gone from the page too')
             check(not w.bad(), f'touch: no console errors ({w.bad()[:3]})')
             ctx.close()
 

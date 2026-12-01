@@ -1,6 +1,6 @@
 {
   "name": "@dogejs/vault",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "description": "DogeJS Vault: make a Dogecoin paper vault (cold storage) offline in the browser, compatible with the DogeJS Wallet. Static files only; nothing is sent or stored.",
   "keywords": [
     "dogecoin",
